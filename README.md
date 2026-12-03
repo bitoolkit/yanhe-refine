@@ -2,16 +2,16 @@
 
 在新版、旧版延河课堂中，一站查看课程、直播、回放、资料和待办。支持 Edge / Chrome。
 
-[下载插件 1.10.6](https://github.com/bitoolkit/yanhe-refine/releases/latest) · [下载旧版课次目录](https://github.com/bitoolkit/yanhe-refine/releases/latest/download/legacy-session-index.json) · [更新记录](CHANGELOG.md)
+[下载插件 1.10.7](https://github.com/bitoolkit/yanhe-refine/releases/latest) · [下载旧版课次目录](https://github.com/bitoolkit/yanhe-refine/releases/latest/download/legacy-session-index.json) · [更新记录](CHANGELOG.md)
 
-**1.10.6 更新。** 播放设置合并为一页，按位置切换画面。内置旧版课次目录新增 **10,287 个课次**。
+**1.10.7 更新。** 录播字幕支持导出 SRT / TXT，SRT 沿用当前时间校准。
 
 ## 功能
 
 - 搜索课程、教师或粘贴课程链接，查找往年回放。
 - 双画面观看；直播支持三画面，左侧主画面、右侧上下两路。声音来源单独选择。
 - 自动识别新旧站同堂直播，右上角查看当前来源并切换。
-- 倍速、字幕、音量、网页全屏和屏幕全屏；侧栏、课次栏与字幕表可收起。
+- 倍速、字幕、音量、网页全屏和屏幕全屏；侧栏、课次栏与字幕表可收起。字幕支持导出 SRT / TXT。
 - 汇总新旧乐学的资料与待办，按学期筛选，作业附件支持拖入。视频下载在独立标签页进行。
 - PPT 题目全部展开，边看课件边作答，自动保存草稿，支持复制单题或全部题目。
 - 签到模式显示最新缓存画面，不自动签到；可随时切回原站。

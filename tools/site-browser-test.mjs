@@ -12,6 +12,7 @@ import {currentTeachingTerm} from '../src/teaching-terms.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),ext=resolve(process.env.EXTENSION_PATH||join(root,'extension'));
 const fixture=resolve(root,'tests/fixtures');
 const futureDeadline=days=>new Date(Date.now()+days*86400000).toISOString();
+let emptySubtitles=false;
 const moodleDueDate=new Date(Date.now()+7*86400000);
 const moodleDeadlineText=`${moodleDueDate.getUTCFullYear()}年${moodleDueDate.getUTCMonth()+1}月${moodleDueDate.getUTCDate()}日24:00`;
 const testTerm=currentTeachingTerm(),academicYear=testTerm.slice(0,9),semesterName=testTerm.endsWith('-1')?'第一学期':'第二学期';
@@ -138,7 +139,7 @@ try{
    if(path==='/fixture/outline.txt')return route.fulfill({contentType:'text/plain',headers:{'Content-Disposition':'attachment; filename=outline.txt'},body:'synthetic outline'});
    if(path.endsWith('/get-sub-info'))return json({code:0,data:u.searchParams.get('sub_id')==='1630190'?{sub_type:'course_live',sub_status:'1',sub_title:liveRow.sub_title,live_url:{output:{m3u8:'https://aita.yanhekt.cn/play/test.m3u8'},output_ppt:{m3u8:'https://aita.yanhekt.cn/play/test.m3u8'}}}:{duration:120,video_list:{screen:{type:2,status:2,preview_url:'https://aita.yanhekt.cn/play/timing.mp4'},room:{type:3,status:2,preview_url:'https://aita.yanhekt.cn/play/timing-room.mp4'}}}});
    if(path.startsWith('/coursesourceapi/course/study-auth/'))return json({code:200,data:{hasPermission:false}});
-   if(path.endsWith('/search-trans-result'))return json({code:0,list:[{all_content:[{BeginSec:0,EndSec:2.9,Text:'我们先来看相机模型。'},{BeginSec:3,EndSec:5,Text:'从世界坐标映射到像素坐标。'},{BeginSec:68,EndSec:70,Text:'接下来讨论相机的内参矩阵。'},...Array.from({length:100},(_,i)=>({BeginSec:100+i*5,EndSec:104+i*5,Text:`针孔成像模型与投影变换，第 ${i+1} 个知识点。`}))]}]});
+   if(path.endsWith('/search-trans-result'))return json({code:0,list:emptySubtitles?[]:[{all_content:[{BeginSec:0,EndSec:2.9,Text:'我们先来看相机模型。'},{BeginSec:3,EndSec:5,Text:'从世界坐标映射到像素坐标。'},{BeginSec:68,EndSec:70,Text:'接下来讨论相机的内参矩阵。'},...Array.from({length:100},(_,i)=>({BeginSec:100+i*5,EndSec:104+i*5,Text:`针孔成像模型与投影变换，第 ${i+1} 个知识点。`}))]}]});
   }
   if((u.hostname==='aita.yanhekt.cn'||u.hostname==='cvideo.yanhekt.cn'||u.hostname==='live.yanhekt.cn')&&path.startsWith('/play/')){
    const name=basename(path);if(roomBroken&&name==='timing-room.mp4')return route.fulfill({status:404,body:''});if(!/^(?:timing(?:-room)?\.mp4|test(?:\.m3u8|\.flv|\d{3}\.ts))$/.test(name))throw new Error('unexpected media fixture');
@@ -160,6 +161,20 @@ try{
  await frame.locator('#play').click();await frame.waitForFunction(()=>document.querySelector('video').currentTime>.2&&document.querySelector('video').videoWidth>0,null,{timeout:15000});await frame.locator('#video').evaluate(v=>{v.pause();v.currentTime=90;});
  await frame.locator('#subtitle-calibration summary').click();await frame.locator('#subtitle-offset').fill('22');await frame.locator('.offset-apply').click();await frame.waitForFunction(()=>document.querySelector('.subtitle-item.active')?.textContent.includes('内参矩阵'));
  assert.equal(await frame.locator('.subtitle-item.active time').innerText(),'1:30');report.checks.push('original course URL contains the real embedded MP4 player with working +22-second subtitle calibration');
+ await frame.locator('#subtitle-search').fill('内参矩阵');
+ const srtDownload=await Promise.all([page.waitForEvent('download'),frame.getByRole('button',{name:'导出 SRT',exact:true}).click()]);
+ assert.equal(await srtDownload[0].failure(),null);
+ const srt=await readFile(join(testRoot,'downloads',srtDownload[0].suggestedFilename()),'utf8');
+ assert.ok(srtDownload[0].suggestedFilename().endsWith('.srt'));assert.ok(srt.startsWith('\uFEFF1\r\n00:00:22,000 --> 00:00:24,900'));
+ assert.ok(srt.includes('第 100 个知识点。'));assert.equal(srt.split(' --> ').length-1,103);
+ const txtDownload=await Promise.all([page.waitForEvent('download'),frame.getByRole('button',{name:'导出 TXT',exact:true}).click()]);
+ assert.equal(await txtDownload[0].failure(),null);
+ const txt=await readFile(join(testRoot,'downloads',txtDownload[0].suggestedFilename()),'utf8');
+ assert.ok(txtDownload[0].suggestedFilename().endsWith('.txt'));assert.ok(txt.includes('第 100 个知识点。'));assert.ok(!txt.includes(' --> '));
+ assert.equal(txt.replace(/^\uFEFF/,'').trim().split(/\r?\n/).length,103);
+ assert.deepEqual(await frame.locator('#video').evaluate(v=>({paused:v.paused,time:v.currentTime})),{paused:true,time:90});
+ await frame.locator('#subtitle-search').fill('');
+ report.checks.push('SRT and UTF-8 TXT really download from the embedded transcript pane; search still exports all 103 cues, SRT uses the current +22-second calibration, and exporting preserves playback');
  await frame.locator('#dual').click();await frame.waitForFunction(()=>document.getElementById('secondary-video').readyState>=2);
  await frame.locator('#video').evaluate(v=>{v.currentTime=30;v.playbackRate=1.5;});await frame.waitForFunction(()=>Math.abs(document.getElementById('video').currentTime-document.getElementById('secondary-video').currentTime)<.5);
  await frame.locator('#video').evaluate(v=>v.play());await frame.waitForFunction(()=>!document.getElementById('secondary-video').paused&&document.getElementById('secondary-video').currentTime>30);
@@ -177,6 +192,11 @@ try{
  roomBroken=true;await frame.locator('#dual').click();await frame.waitForFunction(()=>document.getElementById('dual').getAttribute('aria-pressed')==='false');assert.ok(await frame.locator('#video').evaluate(v=>v.readyState>=2));roomBroken=false;
  report.checks.push('dual playback synchronizes seek/pause/rate, keeps one audio source, releases unused media and preserves the primary when the second stream fails');
  await page.screenshot({path:join(output,'site-course.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});
+ emptySubtitles=true;await frame.locator('.lecture-item').nth(1).click();await frame.locator('#subtitle-count').filter({hasText:'0 段'}).waitFor();
+ assert.equal(await frame.locator('#export-subtitles-srt').isDisabled(),true);assert.equal(await frame.locator('#export-subtitles-txt').isDisabled(),true);
+ assert.equal(await frame.locator('#subtitle-export-status').isVisible(),false);
+ emptySubtitles=false;await frame.locator('.lecture-item').first().click();await frame.locator('#export-subtitles-srt:not([disabled])').waitFor();
+ report.checks.push('switching to an empty transcript disables both exports and clears old download feedback; returning enables the current lesson without stale subtitles');
  const courseReads=requests.filter(r=>r.path.endsWith('/get-course-detail')).length;
  await page.getByRole('tab',{name:'同师往年',exact:true}).click();await page.locator('.course-row').first().waitFor();assert.ok(await page.locator('.course-row').count()>=20);assert.equal(await page.locator('[data-course-key^="legacy:"]').count(),0);const historyUrl=page.url();
  await page.goBack();frame=await watchFrame(page);await frame.locator('.lecture-item.selected').waitFor();assert.equal(requests.filter(r=>r.path.endsWith('/get-course-detail')).length,courseReads);
@@ -193,7 +213,7 @@ try{
  await page.getByRole('button',{name:'相机标定',exact:true}).click();await page.getByRole('heading',{name:'实验要求',exact:true}).waitFor();
  assert.equal(await page.locator('.rich-content script,.rich-content [onerror],.rich-content [href^="javascript:"]').count(),0);assert.equal(submissionPosts,0);
  await page.getByRole('button',{name:'下载',exact:true}).click();await page.getByRole('button',{name:'已下载',exact:true}).waitFor({timeout:20000});
- const downloads=await worker.evaluate(()=>chrome.downloads.search({}));assert.equal(downloads.length,1);assert.equal(downloads[0].state,'complete');assert.ok(resolve(downloads[0].filename).startsWith(resolve(testRoot)));assert.equal(await readFile(downloads[0].filename,'utf8'),'synthetic attachment');
+ const downloads=await worker.evaluate(async()=>(await chrome.downloads.search({})).filter(item=>item.url==='data:text/plain;base64,c3ludGhldGljIGF0dGFjaG1lbnQ='));assert.equal(downloads.length,1);assert.equal(downloads[0].state,'complete');assert.ok(resolve(downloads[0].filename).startsWith(resolve(testRoot)));assert.equal(await readFile(downloads[0].filename,'utf8'),'synthetic attachment');
  await page.getByRole('textbox',{name:'作业内容',exact:true}).fill('合成作业回答 <tag>');
  const form=page.locator('.submission-form'),picker=page.getByLabel('选择作业附件'),picked=page.locator('.picked-file');
  const dropFiles=(target,files)=>target.evaluate((element,files)=>{

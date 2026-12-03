@@ -11,6 +11,7 @@ import {mergeSessionSelection} from './autoslides-index.js';
 import { parseCourse, clock, vtt, explain, subtitleOffset, shiftSubtitles, subtitleClock } from './core.js';
 import { liveLabels, liveEdge } from './live-core.js';
 import {replayViews} from './media-download.js';
+import {subtitleFile} from './subtitle-export.js';
 
 const $ = id => document.getElementById(id);
 document.body.classList.toggle('embedded',new URLSearchParams(location.search).get('embedded')==='1');
@@ -48,6 +49,18 @@ $('download-video').addEventListener('click',()=>{
  if(!state.course||!state.selected||!replayViews(state.info).length)return;
  const params=new URLSearchParams({platform:state.course.legacy?'legacy':'modern',course:state.course.id,lecture:state.selected.id,view:multi.count>1?'all':state.view});
  void chrome.tabs.create({url:chrome.runtime.getURL('watch/download.html')+'?'+params});
+});
+for(const format of ['srt','txt'])$('export-subtitles-'+format).addEventListener('click',()=>{
+ if(!state.selected||liveContext()||!state.rawSubtitles.length)return;
+ const status=$('subtitle-export-status');
+ try{
+  const file=subtitleFile({rows:state.subtitles,format,course:state.course.title,lecture:state.info?.title||state.selected.title,view:viewName(state.view)});
+  const url=URL.createObjectURL(new Blob(['\uFEFF',file.text],{type:file.mime}));
+  const link=document.createElement('a');link.href=url;link.download=file.filename;
+  try{document.body.append(link);link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  status.textContent=`已开始下载全部字幕（${format.toUpperCase()}）。`;
+ }catch(error){status.textContent=explain(error);}
+ status.hidden=false;
 });
 
 function message(text, kind = '') { $('message').textContent = text; $('message').className = `notice ${kind}`; }
@@ -89,6 +102,8 @@ function clearCaptionTracks() {
 }
 function resetSelection() {
   $('download-video').disabled=true;
+  for(const format of ['srt','txt'])$('export-subtitles-'+format).disabled=true;
+  $('subtitle-export-status').textContent='';$('subtitle-export-status').hidden=true;
   saveProgress(true); state.controller?.abort(); clearMedia(); state.selected = null; state.info = null; state.subtitles = []; state.rawSubtitles = [];
   multi.reset();playbackApi?.reset();playbackApi=null;state.liveTarget=null;liveLinks.reset();updateDual();state.offsets = { screen: 0, classroom: 0 }; state.calibrating = false;
   state.blockedViews.clear(); state.sourceNote = '';
@@ -332,6 +347,7 @@ async function selectLecture(lecture) {
       if (sequence !== state.sequence) return;
       state.rawSubtitles = rows; $('subtitle-count').textContent = `${rows.length} 段`; $('subtitle-search').disabled = !rows.length;
       $('show-captions').disabled = !rows.length;
+      for(const format of ['srt','txt'])$('export-subtitles-'+format).disabled=!rows.length;
       applyTimeline();
     } catch (error) { if (sequence === state.sequence && error.name !== 'AbortError') { $('subtitle-list').replaceChildren(textNode('p',`字幕暂时无法读取：${explain(error)}`,'empty')); $('subtitle-count').textContent = '未读取'; } }
   } catch (error) {

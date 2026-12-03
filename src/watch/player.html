@@ -44,7 +44,8 @@
       </section>
       <aside class="transcript-pane" id="transcript-pane" aria-label="平台字幕">
         <div class="transcript-content">
-          <div class="pane-heading"><h2>平台字幕</h2><span id="subtitle-count">—</span></div>
+          <div class="pane-heading"><h2>平台字幕</h2><span id="subtitle-count">—</span><div class="subtitle-export-actions"><button id="export-subtitles-srt" class="text-button" type="button" title="导出全部字幕，应用当前时间校准" disabled>导出 SRT</button><button id="export-subtitles-txt" class="text-button" type="button" title="导出全部字幕文字" disabled>导出 TXT</button></div></div>
+          <p id="subtitle-export-status" class="subtitle-export-status" role="status" hidden></p>
           <label class="sr-only" for="subtitle-search">搜索字幕</label>
           <input id="subtitle-search" type="search" placeholder="搜索字幕" disabled>
           <details id="subtitle-calibration" class="subtitle-calibration">
