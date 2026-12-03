@@ -24,8 +24,7 @@
 .control-menu select,.control-menu input[type=url]{color:#fff;background:#292f33;border:1px solid #56616a;border-radius:5px;padding:6px 7px;max-width:170px;min-width:0}
 .control-menu select option{background:#292f33;color:white}.control-menu .text-button{color:#d7e4e7;font-size:13px;text-align:left;padding:6px 0;min-height:32px}
 #control-volume[data-audio-blocked=true]{color:#a3eeec;outline:1px solid #6bd5d5}
-#menu-settings{box-sizing:border-box;width:264px;max-width:calc(100% - 16px);max-height:var(--settings-max-height,calc(100% - 78px));padding:8px 14px;background:#1c2325;border-color:#424b4e;scrollbar-gutter:stable}
-#menu-settings[data-page=more]{width:360px}
+#menu-settings{box-sizing:border-box;width:300px;max-width:calc(100% - 16px);max-height:var(--settings-max-height,calc(100% - 78px));padding:10px 14px;background:#1c2325;border-color:#424b4e;scrollbar-gutter:stable}
 #menu-settings button{font:inherit;color:inherit;background:transparent;border:0}
 #menu-settings .settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;margin:0;color:#edf3f4;font-size:14px}
 #menu-settings select{width:144px;max-width:67%;min-width:0;min-height:30px;padding:4px 7px;background:#2a3437;border-color:transparent;color:#edf3f4;font-size:14px}
@@ -34,20 +33,13 @@
 .settings-switch{width:30px;height:18px;border-radius:10px;background:#586164;padding:2px;box-sizing:border-box;display:flex;align-items:center;flex-shrink:0}
 .settings-switch:after{content:'';width:14px;height:14px;border-radius:50%;background:#f3f7f7}
 [aria-pressed=true]>.settings-switch{background:#07959c;justify-content:flex-end}
-#menu-settings .settings-more-open{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:6px;padding:6px 0 0;border-top:1px solid #3a4448;text-align:left}
-.settings-more-open>span{color:#acbfc3;font-size:23px;line-height:1}
-#menu-settings .settings-heading{position:sticky;top:-8px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1c2325;min-height:34px;margin:-8px -14px 4px;padding:2px 12px;border-bottom:1px solid #354044}
-#menu-settings .settings-back{display:flex;align-items:center;gap:7px;min-height:32px;padding:0;text-align:left}
-.settings-back>span{font-size:24px;line-height:1;color:#aabcc0}
-#menu-settings .settings-close{font-size:23px;line-height:1;width:30px;min-height:30px;padding:0;color:#acbec2}
-#menu-settings .settings-caption{font-size:12px;font-weight:400;color:#aebfc3;margin:2px 0 4px}
 #menu-settings .view-assignment{display:grid;grid-template-columns:1fr;gap:6px;min-width:0;border:0;padding:0;margin:0 0 6px}
 #menu-settings .view-assignment[data-layout=dual]{grid-template-columns:repeat(2,minmax(0,1fr))}
-#menu-settings .view-assignment[data-layout=triple]{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:50px 50px}
+#menu-settings .view-assignment[data-layout=triple]{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(50px,auto))}
 #menu-settings .view-assignment[data-layout=triple]>.view-slot:first-of-type{grid-row:1 / span 2}
 #menu-settings .view-slot{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;min-height:50px;padding:3px;background:#293335;border:1px solid #424d50;border-radius:5px;color:#aebfc3;font-size:12px;box-sizing:border-box}
 #menu-settings .view-slot:first-of-type{border-color:#45b4b9}
-#menu-settings .view-slot select{width:auto;max-width:100%;min-height:24px;padding:0 3px;background:transparent}
+#menu-settings .view-slot select{width:auto;max-width:100%;min-width:24px;min-height:24px;padding:0 3px;background:transparent}
 #menu-settings .live-platform-tools{margin:3px 0 0;padding:3px 0 0;border:0;border-top:1px solid #3a4448;border-radius:0;color:#dce8eb;font-size:12px}
 #menu-settings .live-platform-tools summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;list-style:none;font-size:13px}
 #menu-settings .live-platform-tools summary::-webkit-details-marker{display:none}
@@ -60,7 +52,7 @@
 #menu-settings .live-platform-tools button{font-size:12px;padding:6px 0;text-align:left;min-height:32px;color:#addfe0}
 #menu-settings .settings-warning{color:#f3cb8a;font-size:12px;line-height:1.5;margin:2px 0 6px}
 #menu-settings .sr-only{margin:0;min-height:0}
-@media(pointer:coarse){#menu-settings .settings-row,#menu-settings .settings-toggle,#menu-settings .settings-more-open{min-height:44px}#menu-settings select{font-size:16px}#menu-settings .view-slot select{font-size:14px}}
+@media(pointer:coarse){#menu-settings .settings-row,#menu-settings .settings-toggle,#menu-settings select{min-height:44px}#menu-settings select{font-size:16px}#menu-settings .view-slot select{min-height:44px;font-size:14px}}
 #menu-speed{width:180px}#menu-speed .speed-label{display:block;margin:0}#menu-speed select{width:100%;max-width:none;margin-top:8px}
 .volume-area{position:relative;display:flex;flex-shrink:0}.volume-menu{bottom:42px;left:50%;right:auto;transform:translateX(-50%);width:66px;max-width:none;max-height:none;height:155px;padding:12px 8px;display:flex;align-items:center;justify-content:center;flex-direction:column}
 .volume-area:has(.volume-menu:not([hidden])):before{content:'';position:absolute;bottom:100%;height:12px;left:-14px;right:-14px;pointer-events:auto}

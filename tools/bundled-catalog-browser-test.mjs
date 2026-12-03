@@ -9,6 +9,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),scratch=await m
 await mkdir(out,{recursive:true});await cp(resolve(process.env.EXTENSION_PATH||join(root,'extension')),ext,{recursive:true});
 await rm(join(ext,'private-catalog.json'),{force:true});await rm(join(ext,'legacy-session-index.json'),{force:true});
 const modern=JSON.parse(await readFile(join(ext,'课程目录/课程目录.json'),'utf8')),sessions=JSON.parse(await readFile(join(ext,'课程目录/旧版课次目录.json'),'utf8'));
+const newerImportDate=new Date(Math.max(Date.parse(modern.snapshot_date),Date.parse(sessions.generatedAt))+86400000).toISOString();
 const sample=sessions.courses.find(c=>c.sessions.length>1&&Number(c.sessions[1])-Number(c.sessions[0])>1);
 const report={mode:'isolated Edge; actual bundled public catalogs; no real school requests',checks:[]};let context,page;
 try{
@@ -31,14 +32,14 @@ try{
  assert.ok(candidates.legacy.some(row=>row.id===String(sample.id)));assert.ok(candidates.modern.some(row=>row.id===String(modern.courses[0].id)));
  report.checks.push('live candidate lookup works in both directions using only public bundled catalogs, with both obsolete private filenames absent and no school requests');
  await page.locator('#import-state').filter({hasText:(modern.courses.length+sessions.courses.length).toLocaleString('en-US')}).waitFor();
- const updated=await page.evaluate(async()=>{
+ const updated=await page.evaluate(async newerImportDate=>{
   const {importCatalog}=await import(chrome.runtime.getURL('watch/catalog-import.js'));
   await globalThis.catalogTestCall('upsert',{rows:[{platform:'modern',id:'100',title:'Older observed metadata'}]});
   await chrome.storage.local.set({'desk:favorites':['modern:21:100'],'progress:100:200':{time:90,view:'screen',updatedAt:1}});
-  await importCatalog({schema:1,snapshot_date:'2026-11-05',courses:[{platform:'modern',id:'100',title:'Updated manual catalog'}]});
-  await importCatalog({format:'yanhekt-session-index/v1',generatedAt:'2026-11-05T00:00:00Z',partial:true,source:{kind:'self-collected'},courses:[{id:'200',name:'Updated sessions',teachers:[],term:'2026-2027-1',sessions:['201','209']}]});
+  await importCatalog({schema:1,snapshot_date:newerImportDate.slice(0,10),courses:[{platform:'modern',id:'100',title:'Updated manual catalog'}]});
+  await importCatalog({format:'yanhekt-session-index/v1',generatedAt:newerImportDate,partial:true,source:{kind:'self-collected'},courses:[{id:'200',name:'Updated sessions',teachers:[],term:'2030-2031-1',sessions:['201','209']}]});
   const stats=await globalThis.catalogTestCall('stats');return {stats,title:(await globalThis.catalogTestCall('get',{key:'modern:21:100'})).title,records:await chrome.storage.local.get(['desk:favorites','progress:100:200'])};
- });
+ },newerImportDate);
  assert.equal(updated.stats.modern,1);assert.equal(updated.stats.legacy,1);assert.equal(updated.title,'Updated manual catalog');assert.equal(updated.records['progress:100:200'].time,90);assert.deepEqual(updated.records['desk:favorites'],['modern:21:100']);
  const importedCandidates=await page.evaluate(async()=>{const {liveCourseCandidates}=await import(chrome.runtime.getURL('watch/live-links.js'));return {modern:await liveCourseCandidates({title:'Updated manual catalog'},'modern'),legacy:await liveCourseCandidates({title:'Updated sessions'},'legacy')};});
  assert.deepEqual(importedCandidates.modern.map(row=>row.id),['100']);assert.deepEqual(importedCandidates.legacy.map(row=>row.id),['200']);

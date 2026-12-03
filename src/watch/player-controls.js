@@ -14,14 +14,14 @@ export function mountPlayerControls({video,getContext,onPlay,onSound,onStatus}){
  const property=(id,name,value)=>{const el=$(id);if(el[name]!==value)el[name]=value;};
  const attribute=(id,name,value)=>{const el=$(id),text=String(value);if(el.getAttribute(name)!==text)el.setAttribute(name,text);};
  const customStyle=(id,name,value)=>{const el=$(id);if(el.style.getPropertyValue(name)!==value)el.style.setProperty(name,value);};
- let active=null,timer=0,dragging=false,previousSource='auto',destroyed=false,volumeTimer=0,volumeDragging=false,settingsPage='quick';
+ let active=null,timer=0,dragging=false,previousSource='auto',destroyed=false,volumeTimer=0,volumeDragging=false;
  const menus=['speed','volume','settings'];
  function glyph(id,name){const button=$(id),old=button.querySelector('svg');if(old?.dataset.icon===name)return;old?.remove();const svg=icon(name);svg.dataset.icon=name;button.prepend(svg);}
  for(const [id,name]of [['control-play','play'],['control-volume','volume'],['triple','triple'],['dual','dual'],['control-settings','settings'],['browser-fullscreen','browser'],['display-fullscreen','display']])glyph(id,name);
  const clock=value=>{const seconds=Math.max(0,Math.floor(value||0)),hours=Math.floor(seconds/3600);return (hours?hours+':':'')+(hours?String(Math.floor(seconds/60)%60).padStart(2,'0'):Math.floor(seconds/60))+':'+String(seconds%60).padStart(2,'0');};
  function setMenu(name){
   clearTimeout(volumeTimer);
-  setSettingsPage('quick');
+  if(name==='settings')$('menu-settings').scrollTop=0;
   active=name;for(const key of menus){$('menu-'+key).hidden=key!==name;const trigger=$('control-'+key);if(trigger)trigger.setAttribute('aria-expanded',String(key===name));}
   surface.classList.toggle('menu-open',!!name);show();positionSettings();
  }
@@ -33,14 +33,6 @@ export function mountPlayerControls({video,getContext,onPlay,onSound,onStatus}){
   const width=menu.getBoundingClientRect().width,left=Math.max(8,Math.min(surface.clientWidth-width-8,trigger.left-bounds.left+trigger.width/2-width/2));
   menu.style.left=left+'px';menu.style.right='auto';
  }
- function setSettingsPage(page,focus=false){
-  settingsPage=page;$('settings-quick').hidden=page!=='quick';$('settings-more').hidden=page!=='more';$('menu-settings').dataset.page=page;$('menu-settings').scrollTop=0;
-  $('settings-more-open').setAttribute('aria-expanded',String(page==='more'));positionSettings();
-  if(focus)$(page==='more'?'settings-back':'settings-more-open').focus({preventScroll:true});
- }
- $('settings-more-open').addEventListener('click',()=>{setSettingsPage('more',true);show();});
- $('settings-back').addEventListener('click',()=>{setSettingsPage('quick',true);show();});
- $('settings-close').addEventListener('click',()=>{setMenu(null);$('control-settings').focus({preventScroll:true});});
  function show(){if(surface.classList.contains('controls-idle'))surface.classList.remove('controls-idle');clearTimeout(timer);if(!destroyed)timer=setTimeout(hide,2400);}
  function hide(){if(video.paused||active||dragging||surface.matches(':focus-within')&&document.activeElement?.matches(':focus-visible'))return;surface.classList.add('controls-idle');}
  function seekWindow(){const live=getContext().live;if(live){const ranges=video.seekable.length?video.seekable:video.buffered;if(ranges.length)return [ranges.start(0),ranges.end(ranges.length-1)];return [0,0];}return [0,Number.isFinite(video.duration)?video.duration:Number(getContext().duration)||0];}
@@ -89,7 +81,7 @@ export function mountPlayerControls({video,getContext,onPlay,onSound,onStatus}){
  for(const media of surface.querySelectorAll('.stage video')){media.addEventListener('click',event=>{if(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents){show();return;}void togglePlay();});media.addEventListener('dblclick',()=>$('display-fullscreen').click());}
  document.addEventListener('pointerdown',event=>{if(active&&!event.target.closest('.control-menu,.player-control-row'))setMenu(null);});
  document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&active){event.preventDefault();event.stopImmediatePropagation();if(active==='settings'&&settingsPage==='more'){setSettingsPage('quick',true);return;}const trigger=$('control-'+active);setMenu(null);trigger?.focus();return;}
+  if(event.key==='Escape'&&active){event.preventDefault();event.stopImmediatePropagation();const trigger=$('control-'+active);setMenu(null);trigger?.focus();return;}
   if(!surface.contains(event.target)||event.target.closest('input,select,textarea,[contenteditable=true]')||event.altKey||event.ctrlKey||event.metaKey)return;
   if(event.key===' '&&event.target.closest('button'))return;
   if(event.key===' '||event.key.toLowerCase()==='k'){event.preventDefault();void togglePlay();}
@@ -99,7 +91,7 @@ export function mountPlayerControls({video,getContext,onPlay,onSound,onStatus}){
   show();
  },true);
  for(const name of ['play','pause','ended','loadedmetadata','durationchange','timeupdate','progress','emptied','ratechange'])video.addEventListener(name,update);
- for(const id of ['primary-view','layout-primary-view','secondary-view','tertiary-view','dual','triple','timely-mode','audio-source','audio-volume'])$(id).addEventListener(id==='audio-volume'?'input':['primary-view','layout-primary-view','secondary-view','tertiary-view','audio-source'].includes(id)?'change':'click',()=>{update();show();});
+ for(const id of ['layout-primary-view','secondary-view','tertiary-view','dual','triple','timely-mode','audio-source','audio-volume'])$(id).addEventListener(id==='audio-volume'?'input':['layout-primary-view','secondary-view','tertiary-view','audio-source'].includes(id)?'change':'click',()=>{update();show();});
  for(const id of ['browser-fullscreen','display-fullscreen'])$(id).addEventListener('click',()=>setMenu(null));
  const observer=new MutationObserver(update);
  for(const id of ['stage-empty','play','audio-status','go-live','speed','timely-mode','show-captions'])observer.observe($(id),{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed'],childList:true,subtree:true});
@@ -107,7 +99,7 @@ export function mountPlayerControls({video,getContext,onPlay,onSound,onStatus}){
  const resize=new ResizeObserver(()=>{$('menu-volume').style.height=Math.min(155,Math.max(80,surface.clientHeight-62))+'px';positionSettings();});resize.observe(surface);
  update();window.addEventListener('pagehide',()=>{destroyed=true;clearTimeout(timer);clearTimeout(volumeTimer);observer.disconnect();resize.disconnect();});
  return {close:()=>setMenu(null),openLiveSources(){
-  setMenu('settings');setSettingsPage('more');$('live-platform-tools').open=true;positionSettings();
+  setMenu('settings');$('live-platform-tools').open=true;positionSettings();
   ($('live-course-candidate').hidden?$('alternate-live-url'):$('live-course-candidate')).focus({preventScroll:true});
  }};
 }

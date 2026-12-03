@@ -12,6 +12,8 @@ import {currentTeachingTerm} from '../src/teaching-terms.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),ext=resolve(process.env.EXTENSION_PATH||join(root,'extension'));
 const fixture=resolve(root,'tests/fixtures');
 const futureDeadline=days=>new Date(Date.now()+days*86400000).toISOString();
+const moodleDueDate=new Date(Date.now()+7*86400000);
+const moodleDeadlineText=`${moodleDueDate.getUTCFullYear()}年${moodleDueDate.getUTCMonth()+1}月${moodleDueDate.getUTCDate()}日24:00`;
 const testTerm=currentTeachingTerm(),academicYear=testTerm.slice(0,9),semesterName=testTerm.endsWith('-1')?'第一学期':'第二学期';
 const output=join(root,'test-results'),testRoot=await mkdtemp(join(tmpdir(),'yanhe-refine-test-')),profile=join(testRoot,'profile'),testExt=join(testRoot,'extension');
 await cp(ext,testExt,{recursive:true});
@@ -78,7 +80,7 @@ try{
    if(path==='/course/view.php')return html([[9001,'resource','实验报告模板'],[9002,'folder','旧乐学文件夹'],[2413,'assign','旧乐学示例作业']].map(([id,type,title])=>`<li id="module-${id}" class="activity modtype_${id===9001?'assign':type}"><div class="activityinstance"><a href="/mod/${type}/view.php?id=${id}"><span class="instancename">${title}<span class="accesshide">文件</span></span></a></div></li>`).join(''));
    if(path==='/mod/resource/view.php')return route.fulfill({status:302,headers:{Location:file('slides.pdf')},body:''});
    if(path==='/mod/folder/view.php')return html(['slides.pdf','helper.pdf','helper.pdf'].map(name=>`<a href="${file(name)}">${name}</a>`).join(''));
-   if(path==='/mod/assign/view.php')return html(`<div id="intro"><h3>旧乐学作业正文</h3><p>截止时间2026年11月27日24:00</p><a href="${file('instructions.zip')}">instructions.zip</a><script>window.moodleInjection=true</script></div><table class="submissionstatustable"><tr><th>作业状态</th><td>没有尝试</td></tr></table>`);
+   if(path==='/mod/assign/view.php')return html(`<div id="intro"><h3>旧乐学作业正文</h3><p>截止时间${moodleDeadlineText}</p><a href="${file('instructions.zip')}">instructions.zip</a><script>window.moodleInjection=true</script></div><table class="submissionstatustable"><tr><th>作业状态</th><td>没有尝试</td></tr></table>`);
    if(path.startsWith('/pluginfile.php/'))return route.fulfill({status:206,contentType:'text/html',headers:{'Content-Range':'bytes 0-0/23','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent('实验报告模板.doc')},body:'P'});
   }
   if(u.hostname==='zy-media.bit.edu.cn'&&path==='/upload/file/9001'){

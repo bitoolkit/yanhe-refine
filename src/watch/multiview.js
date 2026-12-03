@@ -42,8 +42,8 @@ export function mountMultiview({video,getApi,getInfo,getView,onViewChange,getHls
   $('media-grid').classList.toggle('dual',count===2);$('media-grid').classList.toggle('triple',count===3);
   $('secondary-stage').hidden=plan.length<2;$('tertiary-stage').hidden=plan.length<3;$('secondary-view-label').hidden=count<2;$('tertiary-view-label').hidden=count<3;
   $('view-assignment').dataset.layout=count===3?'triple':count===2?'dual':'single';
-  $('layout-primary-label').textContent=count>1?'左侧':'画面';$('layout-primary-view').setAttribute('aria-label',count>1?'左侧画面来源':'主视角位置来源');$('secondary-view-text').textContent=count===3?'右上':'右侧';$('secondary-view').setAttribute('aria-label',count===3?'右上画面来源':'右侧画面来源');
-  for(const [id,index]of [['primary-view',0],['layout-primary-view',0],['secondary-view',1],['tertiary-view',2]]){
+  $('layout-primary-label').textContent=count>1?'左侧':'画面';$('layout-primary-view').setAttribute('aria-label',count>1?'左侧画面来源':'画面来源');$('secondary-view-text').textContent=count===3?'右上':'右侧';$('secondary-view').setAttribute('aria-label',count===3?'右上画面来源':'右侧画面来源');
+  for(const [id,index]of [['layout-primary-view',0],['secondary-view',1],['tertiary-view',2]]){
    const select=$(id);select.disabled=!plan[index];for(const option of select.options){option.disabled=!available[option.value];option.hidden=!getInfo()?.streams?.[option.value];}
    select.value=plan[index]||'';
   }
@@ -56,7 +56,7 @@ export function mountMultiview({video,getApi,getInfo,getView,onViewChange,getHls
  }
  function volume(value){router.setVolume(value);$('audio-volume').value=String(Math.round(router.volume*100));$('volume-value').textContent=Math.round(router.volume*100)+'%';status();}
  for(const [id,value]of [['dual',2],['triple',3]])$(id).addEventListener('click',()=>{count=count===value?1:value;refresh();});
- for(const [id,index]of [['primary-view',0],['layout-primary-view',0],['secondary-view',1],['tertiary-view',2]])$(id).addEventListener('change',()=>{
+ for(const [id,index]of [['layout-primary-view',0],['secondary-view',1],['tertiary-view',2]])$(id).addEventListener('change',()=>{
   const available=streams(),plan=viewPlan(available,getView(),Object.keys(available).length,secondaryView),next=assignView(plan,index,$(id).value);
   secondaryView=next[1]||'';if(next[0]&&next[0]!==getView())onViewChange(next[0]);else refresh();
  });

@@ -22,11 +22,6 @@ async function control(selector){
   if(menu==='volume')await player.locator('#control-volume').hover();else await player.locator('#control-'+menu).click();
   await player.locator('#menu-'+menu).waitFor({state:'visible'});
  }
- if(menu==='settings'){
-  const advanced=await element.evaluate(node=>Boolean(node.closest('#settings-more'))),quick=await element.evaluate(node=>Boolean(node.closest('#settings-quick')));
-  if(advanced&&await player.locator('#settings-more').isHidden())await player.locator('#settings-more-open').click();
-  if(quick&&await player.locator('#settings-quick').isHidden())await player.locator('#settings-back').click();
- }
  return element;
 }
 
@@ -104,10 +99,14 @@ try{
  await (await control('#control-volume')).click();await player.waitForFunction(()=>{const v=document.getElementById('video');return !v.muted&&v.volume>0&&!v.paused;});
  assert.equal(await worker.evaluate(async id=>(await chrome.tabs.get(id)).mutedInfo.muted,tabId),false);
  report.checks.push('enable-sound gesture clears selected mute, zero volume and the extension tab mute');
- await (await control('#primary-view')).selectOption('screen');await player.waitForFunction(()=>{const a=document.getElementById('video'),b=document.getElementById('audio-video');return a.muted&&!b.muted&&b.webkitAudioDecodedByteCount>0&&!b.paused;});
+ await (await control('#layout-primary-view')).selectOption('screen');await player.waitForFunction(()=>{const a=document.getElementById('video'),b=document.getElementById('audio-video');return a.muted&&!b.muted&&b.webkitAudioDecodedByteCount>0&&!b.paused;});
  assert.equal(await player.locator('#secondary-stage').isVisible(),false);
+ assert.equal(await player.locator('#view-assignment .view-slot:visible').count(),1);
  report.checks.push('silent screen-only view gets classroom audio through a hidden companion decoder');
  await (await control('#dual')).click();await player.waitForFunction(()=>document.getElementById('secondary-video').videoWidth>0&&!document.getElementById('secondary-video').muted);assert.equal(await player.locator('#secondary-stage').isVisible(),true);
+ assert.equal(await player.locator('#view-assignment .view-slot:visible').count(),2);
+ assert.deepEqual(await player.locator('#view-assignment .view-slot:visible>span').allTextContents(),['左侧','右侧']);
+ await player.locator('#media-grid').screenshot({path:join(out,'settings-dual-view.png')});
  await (await control('#audio-source')).selectOption('screen');assert.deepEqual(await player.evaluate(()=>['video','secondary-video'].map(id=>document.getElementById(id).muted)),[false,true]);
  await (await control('#audio-source')).selectOption('muted');assert.deepEqual(await player.evaluate(()=>['video','secondary-video'].map(id=>document.getElementById(id).muted)),[true,true]);
  await (await control('#audio-source')).selectOption('classroom');assert.deepEqual(await player.evaluate(()=>['video','secondary-video'].map(id=>document.getElementById(id).muted)),[true,false]);
@@ -133,12 +132,12 @@ try{
  await assertThreeLayout();await player.locator('#media-grid').screenshot({path:join(out,'three-stream-layout.png'),timeout:20000});await player.getByRole('button',{name:'网页全屏',exact:true}).click();await player.locator('.workspace.viewer-fullscreen').waitFor();await assertThreeLayout();await player.getByRole('button',{name:'屏幕全屏',exact:true}).click();await player.waitForFunction(()=>document.fullscreenElement===document.querySelector('.workspace'));await assertThreeLayout();await player.getByRole('button',{name:'退出屏幕全屏',exact:true}).click();await player.waitForFunction(()=>!document.fullscreenElement);await player.getByRole('button',{name:'退出网页全屏',exact:true}).click();
  report.checks.push('normal, browser-fullscreen and display-fullscreen triple layouts all put one large view left and two stacked views right');
 
- await control('#primary-view');
- const quickMenu=await player.locator('#menu-settings').evaluate(node=>({height:node.getBoundingClientRect().height,background:getComputedStyle(node).backgroundColor,page:node.dataset.page}));
- assert.ok(quickMenu.height<230,JSON.stringify(quickMenu));assert.equal(quickMenu.background,'rgb(28, 35, 37)');assert.equal(quickMenu.page,'quick');
- assert.equal(await player.locator('#settings-more').isVisible(),false);assert.equal(await player.locator('#audio-warning').isVisible(),false);
- await player.locator('#media-grid').screenshot({path:join(out,'settings-quick-three-view.png')});
- await player.locator('#settings-more-open').click();assert.equal(await player.locator('#settings-quick').isVisible(),false);assert.equal(await player.locator('#settings-more').isVisible(),true);
+ await control('#layout-primary-view');
+ const settingsMenu=await player.locator('#menu-settings').evaluate(node=>({height:node.getBoundingClientRect().height,background:getComputedStyle(node).backgroundColor}));
+ assert.ok(settingsMenu.height<260,JSON.stringify(settingsMenu));assert.equal(settingsMenu.background,'rgb(28, 35, 37)');
+ assert.equal(await player.locator('#primary-view,#settings-more,#settings-more-open,#settings-back,#settings-close').count(),0);
+ assert.equal(await player.locator('#view-assignment .view-slot:visible').count(),3);assert.equal(await player.locator('#audio-warning').isVisible(),false);
+ assert.equal(await player.locator('#audio-source').isVisible(),true);assert.equal(await player.locator('#timely-mode').isVisible(),true);
  assert.equal(await player.locator('#picture-in-picture,#retry,.settings-actions').count(),0);
  const settingsFit=await player.evaluate(()=>{const menu=document.getElementById('menu-settings').getBoundingClientRect(),assignment=document.getElementById('view-assignment').getBoundingClientRect();return {menuBottom:menu.bottom,assignmentBottom:assignment.bottom};});assert.ok(settingsFit.assignmentBottom<=settingsFit.menuBottom,JSON.stringify(settingsFit));
  assert.deepEqual(await player.locator('#view-assignment .view-slot>span').allTextContents(),['左侧','右上','右下']);
@@ -147,13 +146,34 @@ try{
  await player.waitForFunction(()=>['video','secondary-video','tertiary-video','audio-video'].filter(id=>!document.getElementById(id).muted).join(',')==='secondary-video');
  await player.locator('#tertiary-view').selectOption('student');
  await player.waitForFunction(()=>['video','secondary-video','tertiary-video','audio-video'].filter(id=>!document.getElementById(id).muted).join(',')==='tertiary-video');
- await player.locator('#media-grid').screenshot({path:join(out,'settings-more-three-view.png')});
- await player.locator('#settings-back').press('Escape');assert.equal(await player.locator('#settings-quick').isVisible(),true);assert.equal(await player.locator('#menu-settings').isVisible(),true);
- await player.locator('#settings-more-open').press('Escape');assert.equal(await player.locator('#menu-settings').isVisible(),false);assert.equal(await player.locator('#control-settings').evaluate(node=>node===document.activeElement),true);
- report.checks.push('opaque four-row quick settings open a separate page; the positional diagram swaps right-side sources without duplication or mixed audio, and Escape backs out one level at a time');
+ await player.locator('#media-grid').screenshot({path:join(out,'settings-three-view.png')});
+ await player.locator('#tertiary-view').press('Escape');assert.equal(await player.locator('#menu-settings').isVisible(),false);assert.equal(await player.locator('#control-settings').evaluate(node=>node===document.activeElement),true);
+ await player.locator('#control-settings').press('Enter');assert.equal(await player.locator('#view-assignment').isVisible(),true);
+ assert.deepEqual(await player.evaluate(()=>['layout-primary-view','secondary-view','tertiary-view'].map(id=>document.getElementById(id).value)),['screen','classroom','student']);
+ report.checks.push('one settings page shows one, two or three positional controls with audio and live options; source swaps keep distinct streams and selected audio, and Escape closes directly');
+ const desktopViewport=page.viewportSize();
+ await page.setViewportSize({width:375,height:850});await player.waitForFunction(()=>innerWidth<400);
+ await player.locator('#view-assignment').scrollIntoViewIfNeeded();
+ const compactSettings=await player.evaluate(()=>{
+  const surface=document.getElementById('media-grid').getBoundingClientRect(),menu=document.getElementById('menu-settings').getBoundingClientRect();
+  const slots=[...document.querySelectorAll('#view-assignment select')].map(select=>select.getBoundingClientRect().toJSON());
+  return {fits:menu.left>=surface.left&&menu.right<=surface.right+1&&menu.top>=surface.top&&menu.bottom<=surface.bottom,slots:slots.every(slot=>slot.width>=24&&slot.left>=menu.left&&slot.right<=menu.right)};
+ });
+ assert.ok(compactSettings.fits&&compactSettings.slots,JSON.stringify(compactSettings));
+ for(const selector of ['#layout-primary-view','#secondary-view','#tertiary-view','#audio-source']){
+  await player.locator(selector).scrollIntoViewIfNeeded();
+  const visibleInsideMenu=await player.locator(selector).evaluate(select=>{
+   const control=select.getBoundingClientRect(),menu=select.closest('.control-menu').getBoundingClientRect();
+   return control.top>=menu.top&&control.bottom<=menu.bottom;
+  });
+  assert.ok(visibleInsideMenu,selector+' must scroll fully into the settings menu');
+ }
+ await player.locator('#media-grid').screenshot({path:join(out,'settings-three-view-mobile.png')});
+ await page.setViewportSize(desktopViewport);await player.waitForFunction(()=>innerWidth>400);
+ report.checks.push('the three positional source selectors fit inside a 375-pixel player and remain reachable in the scrollable first-page menu');
 
- await (await control('#primary-view')).selectOption('student');await player.waitForFunction(()=>document.getElementById('video').webkitAudioDecodedByteCount>0&&!document.getElementById('video').muted);assert.equal(await player.locator('#triple').getAttribute('aria-pressed'),'true');
- await (await control('#primary-view')).selectOption('screen');await player.waitForFunction(()=>document.getElementById('video').videoWidth>0);await (await control('#dual')).click();await (await control('#secondary-view')).selectOption('student');await (await control('#audio-source')).selectOption('classroom');
+ await (await control('#layout-primary-view')).selectOption('student');await player.waitForFunction(()=>document.getElementById('video').webkitAudioDecodedByteCount>0&&!document.getElementById('video').muted);assert.equal(await player.locator('#triple').getAttribute('aria-pressed'),'true');
+ await (await control('#layout-primary-view')).selectOption('screen');await player.waitForFunction(()=>document.getElementById('video').videoWidth>0);await (await control('#dual')).click();await (await control('#secondary-view')).selectOption('student');await (await control('#audio-source')).selectOption('classroom');
  await player.waitForFunction(()=>{const v=document.getElementById('audio-video');return !v.muted&&v.webkitAudioDecodedByteCount>0&&!v.paused;});assert.equal(await player.locator('#tertiary-stage').isVisible(),false);
  report.checks.push('switching the main view preserves triple mode; dual screen/student can use a hidden classroom sound source');
  await player.locator('#video').evaluate(v=>v.pause());await (await control('#timely-mode')).click();await player.locator('#video').scrollIntoViewIfNeeded();

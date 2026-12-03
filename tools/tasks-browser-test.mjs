@@ -15,6 +15,9 @@ await writeFile(join(ext,'bundled-catalogs.json'),JSON.stringify({schema:1,catal
 await installSignedOutRecoveryFixture(ext);
 // Keep semester and cross-year deadline regressions independent of the runner's date.
 const now=Date.parse('2026-11-14T12:00:00+08:00'),day=86400000,due=days=>now+days*day;
+// Content scripts and service workers have separate globals from Playwright's page clock.
+const fixedClock=`(()=>{const OriginalDate=Date;globalThis.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:[${now}]));}static now(){return ${now};}};})();\n`;
+for(const file of ['content.js','background.js'])await writeFile(join(ext,file),fixedClock+await readFile(join(ext,file),'utf8'));
 const cnDate=t=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t));
 const oldCourses=[{id:601,fullname:'2026-2027第一学期-旧课程一',visible:true},{id:602,fullname:'2026-2027第一学期-旧课程二',visible:true},{id:603,fullname:'2025-2026第二学期-历史课程',visible:true},{id:604,fullname:'2027-2028第一学期-未来课程',visible:true}];
 const assignments=[{id:901,courseId:601,title:'旧课程当前作业一',deadline:due(7)},{id:902,courseId:601,title:'旧课程当前作业二',deadline:due(18)},{id:903,courseId:602,title:'另一门旧课程当前作业',deadline:due(30)},{id:904,courseId:603,title:'历史课程补交任务',deadline:due(2)},{id:905,courseId:604,title:'未来学期任务',deadline:due(75)},...Array.from({length:4},(_,i)=>({id:910+i,courseId:601,title:'已过期旧作业'+i,deadline:due(-2-i)}))];
